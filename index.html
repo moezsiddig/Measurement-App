@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مقياس الغرفة">
+<meta name="theme-color" content="#0d1417">
+<title>مقياس الغرفة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm measuring instrument; IDEA: the green trace of a lab analyser; COLOUR: graphite panels, mint trace, amber marker;
+   TYPE: IBM Plex Sans Arabic; LAYOUT: one column on the phone, tabs on top, the chart is the picture */
+:root{color-scheme:dark;--bg:#0d1417;--pan:#152126;--line:#22343b;--ink:#e8f1ee;--mut:#9fb3ad;--acc:#3ddc97;--amb:#ffd166;--red:#f25f5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 20px) env(safe-area-inset-left)}
+header{padding:18px 16px 6px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:26px;line-height:1.1}
+header p{margin:0;color:var(--mut);font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:rgba(13,20,23,.94);backdrop-filter:blur(8px);display:flex;gap:6px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tab{flex:none;background:none;border:1px solid transparent;color:var(--mut);font:inherit;font-size:15px;padding:8px 14px;border-radius:999px;min-height:40px}
+.tab.on{color:var(--bg);background:var(--acc);font-weight:700}
+main{max-width:880px;margin:0 auto;padding:14px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font-size:19px;margin:0 0 10px}
+h3{font-size:16px;margin:14px 0 6px;color:var(--mut)}
+ol{margin:0;padding-inline-start:22px}li{margin:3px 0}
+button,.btn{font:inherit;font-size:16px;min-height:44px;padding:10px 16px;border-radius:12px;border:0;background:var(--acc);color:#05231a;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+button:disabled{opacity:.45}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
+.big{width:100%;font-size:19px;min-height:58px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.role{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.role button{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600;line-height:1.3}
+.role button.on{border-color:var(--acc);background:rgba(61,220,151,.12);color:var(--acc)}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+select,input[type=number],input[type=text]{font:inherit;font-size:16px;background:#0b1215;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.state{margin-top:10px;padding:10px 12px;border-radius:10px;background:#0b1215;color:var(--mut);font-size:14px}
+.state.live{color:var(--acc);box-shadow:inset 0 0 0 1px rgba(61,220,151,.4)}
+.meter{height:12px;background:#0b1215;border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),#a8f0cf);transition:width .08s}
+.meter i.hot{background:var(--red)}
+.progress{height:6px;background:#0b1215;border-radius:3px;overflow:hidden;margin-top:12px}.progress i{display:block;height:100%;width:0;background:var(--amb)}
+.muted{color:var(--mut);font-size:14px}
+#measInfo{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px}#measInfo b{width:100%}
+.warn{width:100%;margin:2px 0;color:var(--amb)}
+.fig{position:relative;height:300px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.fig.sm{height:200px;margin-top:12px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;color:var(--mut);border-radius:0;font-weight:600;min-height:40px;padding:6px 14px}
+.seg button.on{background:var(--acc);color:#05231a}
+#measList{list-style:none;padding:0;margin:10px 0 0}
+#measList li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+#measList label{display:flex;align-items:center;gap:8px;flex:1}
+#measList input{width:20px;height:20px;accent-color:var(--acc)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none;vertical-align:middle;margin-inline-end:6px}
+#measList small{color:var(--mut)}
+.x{background:transparent;color:var(--mut);border:1px solid var(--line);min-height:36px;padding:4px 10px;font-weight:600}
+.empty{color:var(--mut)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start}
+th{color:var(--mut);font-weight:600;font-size:13px}
+tr.best td{color:var(--acc);font-weight:700}
+bdi{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.gain{display:flex;gap:16px;flex-wrap:wrap;font-size:15px}
+.hint{color:var(--mut);font-size:14px;margin:8px 0 0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.stats div{background:#0b1215;border-radius:10px;padding:10px;text-align:center}
+.stats b{display:block;font-size:26px;direction:ltr}.stats span{font-size:13px;color:var(--mut)}
+#toast{position:fixed;inset-inline:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);background:#203239;border:1px solid var(--line);padding:12px 16px;border-radius:12px;transform:translateY(160%);transition:transform .25s;z-index:9;text-align:center}
+#toast.on{transform:none}
+details{margin-top:8px}summary{cursor:pointer;color:var(--acc);min-height:32px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><h1>مقياس الغرفة</h1><p>قياس الباص وتصحيحه لجهاز Dayton</p></header>
+<nav>
+  <button class="tab" data-t="measure">القياس</button>
+  <button class="tab" data-t="results">النتائج</button>
+  <button class="tab" data-t="eq">التصحيح</button>
+  <button class="tab" data-t="rta">المحلل الحي</button>
+  <button class="tab" data-t="settings">الإعدادات والشرح</button>
+</nav>
+<main>
+
+<section class="view" id="v-measure">
+  <div class="card">
+    <h2>هذا الجهاز هو</h2>
+    <div class="role">
+      <button data-r="gen">المرسل<br><small>اللابتوب الموصول بالنظام</small></button>
+      <button data-r="rec">المستقبل<br><small>الآيفون في مكان جلوسك</small></button>
+    </div>
+  </div>
+
+  <div class="card" id="genPanel" hidden>
+    <h2>إرسال إشارة القياس</h2>
+    <ol class="muted">
+      <li>افتح هذه الصفحة على اللابتوب الموصول بالداك.</li>
+      <li>ابدأ بمستوى منخفض، ثم ارفعه حتى يُسمع المسح بوضوح في الغرفة.</li>
+      <li>اضغط بدء المسح، واتركه يعمل، ثم اذهب إلى الآيفون.</li>
+    </ol>
+    <div class="grid" style="margin-top:12px">
+      <label class="f">القنوات
+        <select id="genCh"><option value="both">الاثنتان معاً</option><option value="L">اليسرى فقط</option><option value="R">اليمنى فقط</option></select>
+      </label>
+      <label class="f">مستوى الإرسال: <span><bdi><span id="genLvlV">-18</span> dBFS</bdi></span>
+        <input type="range" id="genLvl" min="-40" max="-3" step="1" value="-18">
+      </label>
+    </div>
+    <div class="row"><button id="genSweep" class="big">ابدأ إرسال المسح</button></div>
+    <h3>ضجيج لضبط المستويات</h3>
+    <div class="row">
+      <button class="ghost" data-noise="full">ضجيج كامل</button>
+      <button class="ghost" data-noise="sub">ضجيج الباص</button>
+      <button class="ghost" data-noise="main">ضجيج السماعات</button>
+      <button class="ghost" id="genStop">إيقاف</button>
+    </div>
+    <div class="state" id="genState">متوقف</div>
+  </div>
+
+  <div class="card" id="recPanel" hidden>
+    <h2>القياس من مكان جلوسك</h2>
+    <ol class="muted">
+      <li>ضع الآيفون مكان رأسك تماماً، وأسفله متجه نحو السماعات.</li>
+      <li>ابتعد عنه قليلاً، ولا تلمسه أثناء القياس، والغرفة هادئة.</li>
+      <li>تأكد أن اللابتوب يرسل المسح، ثم اضغط قِس.</li>
+    </ol>
+    <div class="row"><button id="micBtn" class="ghost">شغّل الميكروفون</button></div>
+    <div class="meter"><i id="meterBar"></i></div>
+    <div class="muted">مستوى الدخول: <bdi><span id="meterV">—</span> dBFS</bdi></div>
+    <label class="f" style="margin-top:12px">اسم القياس<input type="text" id="measName"></label>
+    <div class="row"><button id="measBtn" class="big" disabled>قِس الآن</button></div>
+    <div class="progress"><i id="prog"></i></div><div class="muted" id="progT"></div>
+    <div id="measInfo"></div>
+    <div class="fig sm"><canvas id="miniChart"></canvas></div>
+  </div>
+</section>
+
+<section class="view" id="v-results" hidden>
+  <div class="card">
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <div class="seg" id="resView"><button data-v="bass">الباص</button><button data-v="full">كامل</button></div>
+      <label class="f" style="width:150px">التنعيم
+        <select id="resSmooth"><option value="24">1/24 أوكتاف</option><option value="12">1/12 أوكتاف</option><option value="6">1/6 أوكتاف</option><option value="3">1/3 أوكتاف</option><option value="var">متغير</option></select>
+      </label>
+    </div>
+    <div class="fig" style="margin-top:12px"><canvas id="resChart"></canvas></div>
+    <p class="hint">الخط الأصفر المتقطع: نقطة الفصل. والأرقام على اليمين بالديسيبل نسبةً إلى متوسط 200 إلى 1000 هرتز.</p>
+    <ul id="measList"></ul>
+    <div class="row"><button id="avgBtn" class="ghost">اصنع متوسطاً من المحدد</button></div>
+  </div>
+  <div class="card">
+    <h2>مقارنة دمج السب</h2>
+    <p class="muted">قِس بعد كل تغيير في التأخير أو الطور، وسمِّ القياس باسم الإعداد، ثم حدد القياسات هنا للمقارنة.</p>
+    <label class="f" style="max-width:180px">نقطة الفصل بالهرتز<input type="number" id="xo" min="30" max="250"></label>
+    <div id="scores"></div>
+  </div>
+</section>
+
+<section class="view" id="v-eq" hidden>
+  <div class="card">
+    <h2>اقتراح تصحيحات الغرفة</h2>
+    <div class="grid">
+      <label class="f">القياس<select id="eqMeas"></select></label>
+      <label class="f">المنحنى الهدف<select id="eqTarget"><option value="house">منزلي دافئ</option><option value="flat">مستوٍ تماماً</option></select></label>
+      <label class="f">من تردد<input type="number" id="eqFrom" value="20"></label>
+      <label class="f">إلى تردد<input type="number" id="eqTo" value="250"></label>
+      <label class="f">أقصى عدد نقاط<select id="eqMax"><option>3</option><option>4</option><option>5</option><option selected>6</option><option>8</option><option>10</option></select></label>
+      <label class="f">أقصى خفض<select id="eqCut"><option value="6">6 dB</option><option value="9">9 dB</option><option value="12" selected>12 dB</option></select></label>
+      <label class="f">الرفع<select id="eqBoost"><option value="0" selected>بلا رفع</option><option value="3">حتى 3 dB</option></select></label>
+      <label class="f">نقطة الفصل<input type="number" id="eqXo" value="80"></label>
+    </div>
+    <div class="row"><button id="eqRun" class="big">احسب التصحيحات</button></div>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-top:0;justify-content:space-between"><h2 style="margin:0">قبل وبعد</h2>
+      <select id="eqView" style="width:auto"><option value="bass">الباص</option><option value="full">كامل</option></select></div>
+    <div class="fig" style="margin-top:10px"><canvas id="eqChart"></canvas></div>
+    <div class="legend"><span><i class="dot" style="background:#f25f5c"></i>القياس الحالي</span><span><i class="dot" style="background:#3ddc97"></i>المتوقع بعد التصحيح</span><span><i class="dot" style="background:#9fb3ad"></i>الهدف</span></div>
+    <div id="eqOut"><p class="hint">اختر قياساً، ويُفضّل متوسط عدة نقاط، ثم اضغط احسب.</p></div>
+  </div>
+</section>
+
+<section class="view" id="v-rta" hidden>
+  <div class="card">
+    <h2>المحلل الحي</h2>
+    <p class="muted">شغّل ضجيجاً من اللابتوب، وراقب الطيف. يفيد في موازنة مستوى السب مع السماعات، ومقارنة اليسار باليمين.</p>
+    <div class="row"><button id="rtaBtn" class="big">شغّل المحلل</button></div>
+    <div class="fig" style="margin-top:12px"><canvas id="rtaChart"></canvas></div>
+    <div class="stats">
+      <div><b id="rtaSub">—</b><span>الباص 30–80</span></div>
+      <div><b id="rtaMain">—</b><span>السماعات 300–3000</span></div>
+      <div><b id="rtaDiff">—</b><span>الفرق</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-settings" hidden>
+  <div class="card">
+    <h2>معايرة الميكروفون</h2>
+    <label class="row" style="margin:6px 0"><input type="radio" name="cal" value="iphone"> ميكروفون آيفون 16 برو المدمج، من قياس مختبري منشور</label>
+    <label class="row" style="margin:6px 0"><input type="radio" name="cal" value="none"> بدون معايرة</label>
+    <label class="row" style="margin:6px 0"><input type="radio" name="cal" value="custom"> ملف معايرة خاص</label>
+    <label class="f">حمّل ملف معايرة نصياً، كل سطر فيه تردد ثم قيمة<input type="file" id="calFile" accept=".txt,.cal,.frd,.csv,text/plain"></label>
+    <p class="hint" id="calInfo"></p>
+  </div>
+  <div class="card">
+    <h2>إعدادات التحليل</h2>
+    <label class="f" style="max-width:260px">طول نافذة الاستجابة
+      <select id="win"><option value="300">300 ملي ثانية: أقل تأثراً بالغرفة</option><option value="500">500 ملي ثانية: متوازن</option><option value="800">800 ملي ثانية: أدق في الباص العميق</option></select>
+    </label>
+    <div class="row"><button class="ghost" id="exportBtn">نزّل نسخة احتياطية</button><label class="btn ghost" style="background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600">استورد نسخة<input type="file" id="importFile" accept=".json" hidden></label></div>
+  </div>
+  <div class="card">
+    <h2>طريقة العمل كاملة</h2>
+    <ol>
+      <li>افتح التطبيق على اللابتوب، واختر المرسل. وعلى الآيفون، واختر المستقبل.</li>
+      <li>في جهاز Dayton، اترك نقاط التصحيح على الصفر أثناء أول قياس.</li>
+      <li>ابدأ المسح من اللابتوب، وقِس من مكان رأسك.</li>
+      <li>قِس من خمس نقاط حول مكان جلوسك، تبعد كل واحدة عن الأخرى حوالي 30 سم.</li>
+      <li>في النتائج، حدد النقاط الخمس، واصنع متوسطاً.</li>
+      <li>في التصحيح، اختر المتوسط، واضغط احسب.</li>
+      <li>أدخل النقاط في برنامج Dayton، في القنوات المذكورة بجانب كل نقطة.</li>
+      <li>قِس مرة أخرى، وقارن قبل التصحيح وبعده.</li>
+    </ol>
+    <details><summary>حدود الدقة</summary>
+      <p class="muted">ملف المعايرة المرفق مأخوذ من قياس مختبري لآيفون 16 برو، ومنقول من رسم بياني بدقة حوالي نصف ديسيبل. ميكروفون الآيفون يضعف تحت 30 هرتز، فالقيم هناك أقل دقة. والتصحيح يركز على الباص فقط، لأن تصحيح الأصوات العالية بقياس من نقطة واحدة يضر أكثر مما ينفع.</p>
+    </details>
+  </div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+// ===== Room Meter core DSP (pure functions, no DOM) =====
+const Core = (() => {
+  const SWEEP = { f1: 15, f2: 20000, T: 4, pre: 0.5, post: 1.5 };
+  const PERIOD = SWEEP.pre + SWEEP.T + SWEEP.post;
+  const PPO = 48, FMIN = 15, FMAX = 21000;
+
+  // log frequency grid shared by every stored curve
+  const GRID = (() => {
+    const n = Math.floor(Math.log2(FMAX / FMIN) * PPO) + 1, g = new Float64Array(n);
+    for (let i = 0; i < n; i++) g[i] = FMIN * Math.pow(2, i / PPO);
+    return g;
+  })();
+
+  const nextPow2 = n => { let p = 1; while (p < n) p <<= 1; return p; };
+
+  function fft(re, im, inverse) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    const sgn = inverse ? 1 : -1;
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = sgn * 2 * Math.PI / len, wlr = Math.cos(ang), wli = Math.sin(ang), h = len >> 1;
+      for (let i = 0; i < n; i += len) {
+        let wr = 1, wi = 0;
+        for (let k = 0; k < h; k++) {
+          const a = i + k, b = a + h;
+          const vr = re[b] * wr - im[b] * wi, vi = re[b] * wi + im[b] * wr;
+          re[b] = re[a] - vr; im[b] = im[a] - vi; re[a] += vr; im[a] += vi;
+          const t = wr * wlr - wi * wli; wi = wr * wli + wi * wlr; wr = t;
+        }
+      }
+    }
+    if (inverse) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+  }
+
+  // exponential sine sweep, defined in seconds so any sample rate reproduces it
+  function makeSweep(fs) {
+    const { f1, f2, T } = SWEEP, N = Math.round(T * fs), L = T / Math.log(f2 / f1);
+    const x = new Float64Array(N), inv = new Float64Array(N);
+    const fi = Math.round(0.02 * fs), fo = Math.round(0.01 * fs);
+    for (let i = 0; i < N; i++) {
+      const t = i / fs;
+      let v = Math.sin(2 * Math.PI * f1 * L * (Math.exp(t / L) - 1));
+      if (i < fi) v *= 0.5 - 0.5 * Math.cos(Math.PI * i / fi);
+      if (i > N - fo) v *= 0.5 - 0.5 * Math.cos(Math.PI * (N - i) / fo);
+      x[i] = v;
+    }
+    for (let i = 0; i < N; i++) inv[i] = x[N - 1 - i] * Math.exp(-(i / fs) / L);
+    // gain so that sweep (*) inverse = unity in the pass band
+    const M = nextPow2(2 * N), ar = new Float64Array(M), ai = new Float64Array(M), br = new Float64Array(M), bi = new Float64Array(M);
+    ar.set(x); br.set(inv); fft(ar, ai); fft(br, bi);
+    const mags = [];
+    for (let k = 1; k < M / 2; k++) {
+      const f = k * fs / M;
+      if (f > 500 && f < 5000) mags.push(Math.hypot(ar[k] * br[k] - ai[k] * bi[k], ar[k] * bi[k] + ai[k] * br[k]));
+    }
+    mags.sort((a, b) => a - b);
+    return { x, inv, scale: 1 / mags[mags.length >> 1], N };
+  }
+
+  function deconvolve(rec, sw) {
+    const M = nextPow2(rec.length + sw.N), ar = new Float64Array(M), ai = new Float64Array(M), br = new Float64Array(M), bi = new Float64Array(M);
+    ar.set(rec); br.set(sw.inv); fft(ar, ai); fft(br, bi);
+    for (let k = 0; k < M; k++) {
+      const r = ar[k] * br[k] - ai[k] * bi[k], i = ar[k] * bi[k] + ai[k] * br[k];
+      ar[k] = r * sw.scale; ai[k] = i * sw.scale;
+    }
+    fft(ar, ai, true);
+    return ar;
+  }
+
+  function peakIndex(ir) {
+    let p = 0, m = 0;
+    for (let i = 0; i < ir.length; i++) { const a = Math.abs(ir[i]); if (a > m) { m = a; p = i; } }
+    return p;
+  }
+
+  function snrDb(ir, p, fs) {
+    const a = p + Math.round(2.0 * fs), b = Math.min(ir.length, p + Math.round(3.0 * fs));
+    let s = 0, n = 0;
+    for (let i = a; i < b; i++) { s += ir[i] * ir[i]; n++; }
+    if (!n) return null;
+    return 20 * Math.log10(Math.abs(ir[p]) / Math.sqrt(s / n + 1e-30));
+  }
+
+  // windowed impulse response -> magnitude on GRID (dB)
+  function irToCurve(ir, p, fs, postMs) {
+    const pre = Math.round(0.004 * fs), post = Math.round(postMs / 1000 * fs);
+    const F = nextPow2(Math.max(65536, 2 * (pre + post))), re = new Float64Array(F), im = new Float64Array(F);
+    const fadeOut = Math.round(post * 0.25);
+    for (let i = -pre; i < post; i++) {
+      const s = p + i; if (s < 0 || s >= ir.length) continue;
+      let w = 1;
+      if (i < 0) w = 0.5 - 0.5 * Math.cos(Math.PI * (i + pre) / pre);
+      else if (i > post - fadeOut) w = 0.5 + 0.5 * Math.cos(Math.PI * (i - (post - fadeOut)) / fadeOut);
+      re[i + pre] = ir[s] * w;
+    }
+    fft(re, im);
+    const pw = new Float64Array(F / 2);
+    for (let k = 0; k < F / 2; k++) pw[k] = re[k] * re[k] + im[k] * im[k];
+    return binsToGrid(pw, fs / F);
+  }
+
+  function binsToGrid(pw, df) {
+    const out = new Float64Array(GRID.length), h = Math.pow(2, 1 / (2 * PPO));
+    for (let g = 0; g < GRID.length; g++) {
+      const f = GRID[g], a = Math.ceil(f / h / df), b = Math.floor(f * h / df);
+      let s = 0, n = 0;
+      for (let k = Math.max(1, a); k <= b && k < pw.length; k++) { s += pw[k]; n++; }
+      if (!n) { const x = f / df, k = Math.max(1, Math.min(pw.length - 2, Math.floor(x))), t = x - k; s = pw[k] * (1 - t) + pw[k + 1] * t; n = 1; }
+      out[g] = 10 * Math.log10(s / n + 1e-30);
+    }
+    return out;
+  }
+
+  // fractional-octave smoothing on GRID (power average); frac 0 = none, 'var' = variable
+  function smooth(db, frac) {
+    if (!frac) return Float64Array.from(db);
+    const out = new Float64Array(db.length);
+    for (let g = 0; g < db.length; g++) {
+      let fr = frac;
+      if (frac === 'var') { const f = GRID[g]; fr = f < 150 ? 24 : f < 1000 ? 12 : f < 6000 ? 6 : 3; }
+      const hw = Math.max(0, Math.round(PPO / (2 * fr)));
+      let s = 0, n = 0;
+      for (let i = Math.max(0, g - hw); i <= Math.min(db.length - 1, g + hw); i++) { s += Math.pow(10, db[i] / 10); n++; }
+      out[g] = 10 * Math.log10(s / n);
+    }
+    return out;
+  }
+
+  function interpCal(cal, f) {
+    if (!cal || !cal.length) return 0;
+    if (f <= cal[0][0]) return cal[0][1];
+    if (f >= cal[cal.length - 1][0]) return cal[cal.length - 1][1];
+    for (let i = 1; i < cal.length; i++) if (cal[i][0] >= f) {
+      const [f0, d0] = cal[i - 1], [f1, d1] = cal[i], t = Math.log(f / f0) / Math.log(f1 / f0);
+      return d0 + (d1 - d0) * t;
+    }
+    return 0;
+  }
+  const applyCal = (db, cal) => db.map((v, g) => v - interpCal(cal, GRID[g]));
+
+  function parseCal(text) {
+    const pts = [];
+    for (const line of text.split(/\r?\n/)) {
+      const m = line.trim().match(/^([0-9.]+)[\s,;]+(-?[0-9.]+)/);
+      if (m) pts.push([+m[1], +m[2]]);
+    }
+    return pts.sort((a, b) => a[0] - b[0]);
+  }
+
+  function powerAverage(list) {
+    const out = new Float64Array(GRID.length);
+    for (let g = 0; g < GRID.length; g++) {
+      let s = 0; for (const d of list) s += Math.pow(10, d[g] / 10);
+      out[g] = 10 * Math.log10(s / list.length);
+    }
+    return out;
+  }
+
+  function bandMean(db, fa, fb) {
+    let s = 0, n = 0;
+    for (let g = 0; g < GRID.length; g++) if (GRID[g] >= fa && GRID[g] <= fb) { s += Math.pow(10, db[g] / 10); n++; }
+    return n ? 10 * Math.log10(s / n) : 0;
+  }
+
+  // RBJ peaking filter magnitude in dB at f
+  function peakDb(f, f0, gain, Q, fs = 48000) {
+    const A = Math.pow(10, gain / 40), w0 = 2 * Math.PI * f0 / fs, al = Math.sin(w0) / (2 * Q), c = Math.cos(w0);
+    const b0 = 1 + al * A, b1 = -2 * c, b2 = 1 - al * A, a0 = 1 + al / A, a1 = -2 * c, a2 = 1 - al / A;
+    const w = 2 * Math.PI * f / fs, cw = Math.cos(w), sw = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+    const nr = b0 + b1 * cw + b2 * c2, ni = -(b1 * sw + b2 * s2), dr = a0 + a1 * cw + a2 * c2, di = -(a1 * sw + a2 * s2);
+    return 10 * Math.log10((nr * nr + ni * ni) / (dr * dr + di * di));
+  }
+  const filtersDb = (filters, f) => filters.reduce((s, q) => s + peakDb(f, q.f, q.g, q.q), 0);
+
+  function targetCurve(kind) {
+    return Array.from(GRID, f => {
+      if (kind !== 'house') return 0;
+      const bass = 3 / (1 + Math.pow(f / 90, 2));           // +3 dB gentle lift below ~90 Hz
+      const tilt = f > 1000 ? -1 * Math.log2(f / 1000) : 0;  // -1 dB/oct above 1 kHz
+      return bass + tilt;
+    });
+  }
+
+  // greedy parametric EQ fit (cuts first, small boosts optional)
+  function autoEQ(db, opt) {
+    const o = Object.assign({ fmin: 20, fmax: 250, max: 6, maxCut: 12, maxBoost: 0, qMin: 0.5, qMax: 10, tol: 1, ref: [200, 1000], target: 'flat' }, opt);
+    const tgt = targetCurve(o.target), sm = smooth(db, 24);
+    const off = bandMean(sm, o.ref[0], o.ref[1]) - bandMean(Float64Array.from(tgt), o.ref[0], o.ref[1]);
+    const aligned = sm.map(v => v - off), idx = [];
+    for (let g = 0; g < GRID.length; g++) if (GRID[g] >= o.fmin && GRID[g] <= o.fmax) idx.push(g);
+    const filters = [];
+    const errAt = (g, fl) => aligned[g] + filtersDb(fl, GRID[g]) - tgt[g];
+    const cost = fl => { let s = 0; for (const g of idx) { const e = errAt(g, fl); s += e > 0 ? e * e : 1.5 * e * e; } return Math.sqrt(s / idx.length); };
+    let cur = cost(filters);
+    for (let it = 0; it < o.max; it++) {
+      let best = null, bg = -1, be = 0;
+      for (const g of idx) {
+        const e = errAt(g, filters);
+        if (e > be && e > o.tol) { be = e; bg = g; }
+        if (o.maxBoost > 0 && -e > be && -e > o.tol + 1) { be = -e; bg = g; }
+      }
+      if (bg < 0) break;
+      const e0 = errAt(bg, filters), half = e0 / 2;
+      let lo = bg, hi = bg;
+      while (lo > 0 && Math.sign(errAt(lo, filters)) === Math.sign(e0) && Math.abs(errAt(lo, filters)) > Math.abs(half)) lo--;
+      while (hi < GRID.length - 1 && Math.sign(errAt(hi, filters)) === Math.sign(e0) && Math.abs(errAt(hi, filters)) > Math.abs(half)) hi++;
+      const bw = Math.max(0.05, Math.log2(GRID[hi] / GRID[lo])), q0 = Math.sqrt(Math.pow(2, bw)) / (Math.pow(2, bw) - 1);
+      const g0 = e0 > 0 ? -Math.min(e0, o.maxCut) : Math.min(-e0, o.maxBoost);
+      for (const fm of [-2, -1, 0, 1, 2]) for (const qm of [0.6, 0.8, 1, 1.25, 1.6]) for (const gm of [0.7, 0.85, 1, 1.15]) {
+        const c = { f: GRID[bg] * Math.pow(2, fm / 48), q: Math.min(o.qMax, Math.max(o.qMin, q0 * qm)), g: g0 * gm };
+        if (c.g < -o.maxCut || c.g > o.maxBoost) continue;
+        const v = cost(filters.concat([c]));
+        if (!best || v < best.v) best = { v, c };
+      }
+      if (!best || best.v > cur - 0.05) break;
+      filters.push(best.c); cur = best.v;
+    }
+    // joint refinement: nudge every filter while the fit keeps improving
+    for (let pass = 0; pass < 6; pass++) {
+      let moved = false;
+      for (let k = 0; k < filters.length; k++) {
+        for (const [df, qm, dg] of [[1, 1, 0], [-1, 1, 0], [0, 1.15, 0], [0, 0.87, 0], [0, 1, 0.5], [0, 1, -0.5]]) {
+          const c = filters[k], n = { f: c.f * Math.pow(2, df / 48), q: Math.min(o.qMax, Math.max(o.qMin, c.q * qm)), g: c.g + dg };
+          if (n.g < -o.maxCut || n.g > o.maxBoost || n.f < o.fmin * 0.8 || n.f > o.fmax * 1.25) continue;
+          const trial = filters.slice(); trial[k] = n; const v = cost(trial);
+          if (v < cur - 1e-4) { filters[k] = n; cur = v; moved = true; }
+        }
+      }
+      if (!moved) break;
+    }
+    const out = filters.map(c =>({ f: Math.round(c.f), q: Math.round(c.q * 100) / 100, g: Math.round(c.g * 10) / 10 })).sort((a, b) => a.f - b.f);
+    const predicted = aligned.map((v, g) => v + filtersDb(out, GRID[g]));
+    return { filters: out, aligned, predicted, target: tgt, before: cost([]), after: cost(out) };
+  }
+
+  // crossover-region score for comparing sub delay / phase trials
+  function xoverScore(db, xo) {
+    const sm = smooth(db, 12), ref = bandMean(sm, 150, 400);
+    let dip = 0;
+    for (let g = 0; g < GRID.length; g++) if (GRID[g] >= xo / 2 && GRID[g] <= xo * 2) dip = Math.min(dip, sm[g] - ref);
+    return { level: bandMean(sm, xo / 1.6, xo * 1.6) - ref, dip };
+  }
+
+  return { SWEEP, PERIOD, GRID, PPO, fft, nextPow2, makeSweep, deconvolve, peakIndex, snrDb, irToCurve, binsToGrid, smooth, applyCal, parseCal, interpCal, powerAverage, bandMean, peakDb, filtersDb, targetCurve, autoEQ, xoverScore };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+
+</script>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('rm.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('rm.' + k, JSON.stringify(v)); } catch (e) { toast('تعذّر الحفظ في ذاكرة المتصفح'); } }
+};
+const COLORS = ['#3ddc97', '#4cc9f0', '#f7b267', '#f25f5c', '#b388eb', '#ffd166', '#5ad1e8', '#ff8fab'];
+const IPHONE_CAL = [[18,-18],[20,-15],[22,-12.7],[25,-9.1],[30,-7.3],[35,-5.7],[40,-4.1],[45,-3.6],[50,-3.1],[60,-2.2],[70,-1.8],[80,-1.5],[100,-1.25],[150,-0.85],[200,-0.6],[300,-0.5],[500,-0.3],[700,-0.2],[1000,-0.1],[2000,0.3],[3000,0.6],[5000,1.3],[7000,2.3],[8000,3],[10000,4.6],[11500,2.9],[13000,3.5],[15000,5.5],[18000,8],[19500,9.1],[20000,8.5]];
+const S = {
+  meas: store.get('meas', []), cfg: Object.assign({ cal: 'iphone', customCal: null, win: 500, smooth: 12, view: 'bass', xo: 80, role: null }, store.get('cfg', {})),
+  ctx: null, stream: null, rec: null, recording: false, gen: null, rta: false, eq: null
+};
+const saveCfg = () => store.set('cfg', S.cfg), saveMeas = () => store.set('meas', S.meas);
+const fmtF = f => f >= 1000 ? (f / 1000).toFixed(f >= 10000 ? 0 : 1).replace('.0', '') + 'k' : Math.round(f) + '';
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 3200); }
+function calTable() { return S.cfg.cal === 'iphone' ? IPHONE_CAL : S.cfg.cal === 'custom' && S.cfg.customCal ? S.cfg.customCal : null; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+// ---------- tabs ----------
+function show(tab) {
+  $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  $$('.view').forEach(v => v.hidden = v.id !== 'v-' + tab);
+  if (tab === 'results') renderResults();
+  if (tab === 'eq') renderEqSelect();
+  if (tab !== 'rta') stopRta();
+  requestAnimationFrame(drawAll);
+}
+$$('.tab').forEach(b => b.onclick = () => show(b.dataset.t));
+
+// ---------- role ----------
+function setRole(r) {
+  S.cfg.role = r; saveCfg();
+  $$('.role button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
+  $('#genPanel').hidden = r !== 'gen'; $('#recPanel').hidden = r !== 'rec';
+}
+$$('.role button').forEach(b => b.onclick = () => setRole(b.dataset.r));
+
+// ---------- audio context ----------
+async function ensureCtx() {
+  if (!S.ctx) S.ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+  if (S.ctx.state !== 'running') await S.ctx.resume();
+  return S.ctx;
+}
+
+// ---------- generator (laptop) ----------
+function buildSweepLoop(ctx, ch) {
+  const fs = ctx.sampleRate, sw = Core.makeSweep(fs), P = Math.round(Core.PERIOD * fs), pre = Math.round(Core.SWEEP.pre * fs);
+  const buf = ctx.createBuffer(2, P, fs);
+  for (let c = 0; c < 2; c++) {
+    if (ch !== 'both' && ch !== (c ? 'R' : 'L')) continue;
+    const d = buf.getChannelData(c); for (let i = 0; i < sw.N; i++) d[pre + i] = sw.x[i];
+  }
+  return buf;
+}
+function buildPink(ctx, ch) {
+  const fs = ctx.sampleRate, n = fs * 8, buf = ctx.createBuffer(2, n, fs), tmp = new Float32Array(n);
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, pk = 0;
+  for (let i = 0; i < n; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = .99886 * b0 + w * .0555179; b1 = .99332 * b1 + w * .0750759; b2 = .969 * b2 + w * .153852; b3 = .8665 * b3 + w * .3104856; b4 = .55 * b4 + w * .5329522; b5 = -.7616 * b5 - w * .016898;
+    const v = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * .5362; b6 = w * .115926; tmp[i] = v; pk = Math.max(pk, Math.abs(v));
+  }
+  for (let c = 0; c < 2; c++) if (ch === 'both' || ch === (c ? 'R' : 'L')) buf.getChannelData(c).set(tmp.map(v => v / pk * 0.5));
+  return buf;
+}
+async function genStart(kind) {
+  const ctx = await ensureCtx(); genStop();
+  const ch = $('#genCh').value, g = ctx.createGain(); g.gain.value = Math.pow(10, +$('#genLvl').value / 20);
+  const src = ctx.createBufferSource(); src.loop = true;
+  let node = src;
+  if (kind === 'sweep') src.buffer = buildSweepLoop(ctx, ch);
+  else {
+    src.buffer = buildPink(ctx, ch);
+    const band = { full: [20, 20000], sub: [30, 80], main: [300, 3000] }[kind];
+    for (const [type, f] of [['highpass', band[0]], ['highpass', band[0]], ['lowpass', band[1]], ['lowpass', band[1]]]) {
+      const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = 0.7071; node.connect(b); node = b;
+    }
+  }
+  node.connect(g); g.connect(ctx.destination); src.start();
+  S.gen = { src, g, kind };
+  $('#genState').textContent = kind === 'sweep' ? 'يرسل المسح الآن بشكل متكرر. اذهب إلى الآيفون واضغط قِس.' : 'يرسل الضجيج الآن.';
+  $('#genState').classList.add('live');
+}
+function genStop() {
+  if (S.gen) { try { S.gen.src.stop(); } catch (e) {} S.gen = null; }
+  $('#genState').textContent = 'متوقف'; $('#genState').classList.remove('live');
+}
+$('#genSweep').onclick = () => genStart('sweep');
+$$('[data-noise]').forEach(b => b.onclick = () => genStart(b.dataset.noise));
+$('#genStop').onclick = genStop;
+$('#genLvl').oninput = e => { $('#genLvlV').textContent = e.target.value; if (S.gen) S.gen.g.gain.value = Math.pow(10, +e.target.value / 20); };
+
+// ---------- microphone (iPhone) ----------
+async function micOn() {
+  if (S.stream) return true;
+  if (!navigator.mediaDevices || !window.isSecureContext) { toast('الميكروفون يحتاج فتح التطبيق من رابط آمن يبدأ بـ https'); return false; }
+  try {
+    const ctx = await ensureCtx();
+    S.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    const src = ctx.createMediaStreamSource(S.stream), proc = ctx.createScriptProcessor(4096, 1, 1), mute = ctx.createGain();
+    mute.gain.value = 0; src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+    S.analyser = ctx.createAnalyser(); S.analyser.fftSize = 16384; S.analyser.smoothingTimeConstant = 0.7; src.connect(S.analyser);
+    proc.onaudioprocess = e => {
+      const d = e.inputBuffer.getChannelData(0); let pk = 0, s = 0;
+      for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; s += d[i] * d[i]; }
+      meter(20 * Math.log10(Math.sqrt(s / d.length) + 1e-9), pk);
+      if (S.recording) { S.rec.chunks.push(new Float32Array(d)); S.rec.n += d.length; S.rec.peak = Math.max(S.rec.peak, pk); if (S.rec.n >= S.rec.need) finishRec(); }
+    };
+    S.proc = proc; $('#micBtn').textContent = 'الميكروفون يعمل'; $('#micBtn').disabled = true; $('#measBtn').disabled = false;
+    return true;
+  } catch (e) { toast('لم يُسمح بالميكروفون. فعّله من إعدادات Safari ثم أعد المحاولة'); return false; }
+}
+function meter(rms, pk) {
+  const pct = Math.max(0, Math.min(100, (rms + 70) / 70 * 100));
+  $('#meterBar').style.width = pct + '%'; $('#meterBar').classList.toggle('hot', pk > 0.9);
+  $('#meterV').textContent = rms.toFixed(0);
+}
+$('#micBtn').onclick = micOn;
+$('#measBtn').onclick = async () => {
+  if (!(await micOn()) || S.recording) return;
+  const fs = S.ctx.sampleRate;
+  S.rec = { chunks: [], n: 0, need: Math.round((2 * Core.PERIOD + 0.3) * fs), peak: 0, fs, t0: performance.now() };
+  S.recording = true; $('#measBtn').disabled = true; $('#measInfo').innerHTML = '';
+  const tick = () => { if (!S.recording) return; const p = Math.min(1, S.rec.n / S.rec.need); $('#prog').style.width = p * 100 + '%'; $('#progT').textContent = 'يسجّل… ' + Math.ceil((1 - p) * S.rec.need / fs) + ' ث'; requestAnimationFrame(tick); };
+  tick();
+};
+function finishRec() {
+  S.recording = false; const r = S.rec;
+  $('#progT').textContent = 'يحلّل…';
+  setTimeout(() => {
+    const rec = new Float64Array(r.n); let o = 0; for (const c of r.chunks) { rec.set(c, o); o += c.length; }
+    const sw = Core.makeSweep(r.fs), ir = Core.deconvolve(rec, sw), p = Core.peakIndex(ir), snr = Core.snrDb(ir, p, r.fs);
+    let db = Core.irToCurve(ir, p, r.fs, S.cfg.win);
+    const cal = calTable(); if (cal) db = Core.applyCal(db, cal);
+    const peakDb = 20 * Math.log10(r.peak + 1e-9), name = $('#measName').value.trim() || ('قياس ' + (S.meas.length + 1));
+    const m = { id: Date.now(), name, date: new Date().toISOString(), db: Array.from(db, v => Math.round(v * 100) / 100), snr: snr && Math.round(snr), peak: Math.round(peakDb), cal: S.cfg.cal, on: true, c: COLORS[S.meas.length % COLORS.length] };
+    S.meas.push(m); saveMeas();
+    $('#prog').style.width = '0'; $('#progT').textContent = ''; $('#measBtn').disabled = false;
+    $('#measName').value = 'قياس ' + (S.meas.length + 1);
+    const warn = [];
+    if (r.peak > 0.98) warn.push('الإشارة قوية حتى التشويه: اخفض مستوى الإرسال في اللابتوب.');
+    if (snr !== null && snr < 30) warn.push('الإشارة ضعيفة مقابل الضجيج: ارفع الصوت أو أطفئ مصادر الضجيج.');
+    if (snr !== null && snr < 12) warn.push('لم يُلتقط المسح بوضوح. تأكد أن اللابتوب يرسل المسح، وأن الصوت مسموع.');
+    $('#measInfo').innerHTML = `<b>حُفظ: ${esc(name)}</b><span>جودة الإشارة: <bdi>${snr ?? '—'} dB</bdi></span><span>أعلى مستوى: <bdi>${m.peak} dBFS</bdi></span>` + warn.map(w => `<p class="warn">${w}</p>`).join('');
+    drawMini(m);
+  }, 30);
+}
+
+// ---------- chart ----------
+function drawChart(cv, series, opt = {}) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const [fa, fb] = opt.view === 'full' ? [20, 20000] : [15, 400];
+  const padL = 34, padR = 10, padT = 10, padB = 22, x = f => padL + (Math.log(f / fa) / Math.log(fb / fa)) * (W - padL - padR);
+  let ref = opt.ref; if (ref == null) { const s0 = series.find(s => !s.flat); ref = s0 ? Core.bandMean(s0.db, 200, 1000) : 0; }
+  const span = opt.view === 'full' ? 40 : 36, top = ref + (opt.view === 'full' ? 15 : 16), y = v => padT + (top - v) / span * (H - padT - padB);
+  g.fillStyle = '#0b1215'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(255,255,255,.07)'; g.fillStyle = 'rgba(232,241,238,.55)'; g.font = '11px system-ui'; g.lineWidth = 1;
+  for (const f of [20, 30, 40, 50, 60, 80, 100, 150, 200, 300, 500, 1000, 2000, 5000, 10000, 20000]) {
+    if (f < fa || f > fb) continue; const X = x(f); g.beginPath(); g.moveTo(X, padT); g.lineTo(X, H - padB); g.stroke();
+    if (W > 420 || [20, 50, 100, 200, 1000, 10000].includes(f)) { g.textAlign = 'center'; g.fillText(fmtF(f), X, H - 6); }
+  }
+  for (let v = Math.ceil((top - span) / 6) * 6; v <= top; v += 6) { const Y = y(v); g.beginPath(); g.moveTo(padL, Y); g.lineTo(W - padR, Y); g.stroke(); g.textAlign = 'right'; g.fillText(Math.round(v - ref), padL - 4, Y + 4); }
+  if (opt.xo) { g.strokeStyle = 'rgba(255,209,102,.45)'; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(x(opt.xo), padT); g.lineTo(x(opt.xo), H - padB); g.stroke(); g.setLineDash([]); }
+  for (const s of series) {
+    g.strokeStyle = s.color; g.lineWidth = s.w || 2; g.setLineDash(s.dash || []); g.beginPath(); let st = false;
+    Core.GRID.forEach((f, i) => { if (f < fa || f > fb) return; const v = s.flat ? ref + s.db[i] : s.db[i], X = x(f), Y = Math.max(padT, Math.min(H - padB, y(v))); st ? g.lineTo(X, Y) : g.moveTo(X, Y); st = true; });
+    g.stroke(); g.setLineDash([]);
+  }
+}
+const curveOf = m => Core.smooth(m.db, S.cfg.smooth === 'var' ? 'var' : +S.cfg.smooth);
+function drawMini(m) { drawChart($('#miniChart'), [{ db: curveOf(m), color: m.c }], { view: 'full' }); }
+function drawResults() { drawChart($('#resChart'), S.meas.filter(m => m.on).map(m => ({ db: curveOf(m), color: m.c })), { view: S.cfg.view, xo: S.cfg.xo }); }
+function drawEq() {
+  if (!S.eq) return; const r = S.eq;
+  drawChart($('#eqChart'), [{ db: r.target, color: 'rgba(232,241,238,.5)', dash: [5, 5], flat: true, w: 1.5 }, { db: r.aligned, color: '#f25f5c', w: 1.6 }, { db: r.predicted, color: '#3ddc97', w: 2.4 }], { view: $('#eqView').value, ref: 0, xo: S.cfg.xo });
+}
+function drawAll() { if (!$('#v-results').hidden) drawResults(); if (!$('#v-eq').hidden) drawEq(); }
+new ResizeObserver(drawAll).observe(document.body);
+
+// ---------- results ----------
+function renderResults() {
+  $('#resSmooth').value = S.cfg.smooth; $$('#resView button').forEach(b => b.classList.toggle('on', b.dataset.v === S.cfg.view)); $('#xo').value = S.cfg.xo;
+  const L = $('#measList');
+  L.innerHTML = S.meas.length ? S.meas.map((m, i) => `<li><label><input type="checkbox" data-i="${i}" ${m.on ? 'checked' : ''}><i class="dot" style="background:${m.c}"></i><span>${esc(m.name)}</span></label><small>${new Date(m.date).toLocaleDateString('ar')}</small><button class="x" data-del="${i}" aria-label="حذف">×</button></li>`).join('')
+    : '<li class="empty">لا توجد قياسات بعد. ابدأ من تبويب القياس.</li>';
+  $$('#measList input').forEach(c => c.onchange = () => { S.meas[+c.dataset.i].on = c.checked; saveMeas(); drawResults(); renderScores(); });
+  $$('#measList [data-del]').forEach(b => b.onclick = () => { const i = +b.dataset.del; if (b.dataset.sure) { S.meas.splice(i, 1); saveMeas(); renderResults(); } else { b.dataset.sure = 1; b.textContent = 'تأكيد'; } });
+  renderScores(); drawResults();
+}
+function renderScores() {
+  const on = S.meas.filter(m => m.on); if (!on.length) { $('#scores').innerHTML = ''; return; }
+  const rows = on.map(m => ({ m, s: Core.xoverScore(m.db, S.cfg.xo) })), best = rows.reduce((a, b) => (b.s.level + b.s.dip * 0.7 > a.s.level + a.s.dip * 0.7 ? b : a));
+  $('#scores').innerHTML = `<table><thead><tr><th>القياس</th><th>قوة الباص عند نقطة الفصل</th><th>أعمق فجوة</th></tr></thead><tbody>${rows.map(r => `<tr${r === best && rows.length > 1 ? ' class="best"' : ''}><td><i class="dot" style="background:${r.m.c}"></i>${esc(r.m.name)}</td><td><bdi>${r.s.level.toFixed(1)} dB</bdi></td><td><bdi>${r.s.dip.toFixed(1)} dB</bdi></td></tr>`).join('')}</tbody></table>` + (rows.length > 1 ? `<p class="hint">الأفضل اندماجاً: <b>${esc(best.m.name)}</b></p>` : '');
+}
+$('#resSmooth').onchange = e => { S.cfg.smooth = e.target.value; saveCfg(); drawResults(); };
+$$('#resView button').forEach(b => b.onclick = () => { S.cfg.view = b.dataset.v; saveCfg(); renderResults(); });
+$('#xo').onchange = e => { S.cfg.xo = Math.max(30, Math.min(250, +e.target.value || 80)); saveCfg(); renderResults(); };
+$('#avgBtn').onclick = () => {
+  const on = S.meas.filter(m => m.on); if (on.length < 2) return toast('اختر قياسين أو أكثر لصنع متوسط');
+  const db = Core.powerAverage(on.map(m => m.db));
+  S.meas.forEach(m => m.on = false);
+  S.meas.push({ id: Date.now(), name: 'متوسط ' + on.length + ' نقاط', date: new Date().toISOString(), db: Array.from(db, v => Math.round(v * 100) / 100), on: true, avg: true, c: COLORS[S.meas.length % COLORS.length] });
+  saveMeas(); renderResults(); toast('صُنع المتوسط وأُضيف إلى القائمة');
+};
+
+// ---------- EQ ----------
+function renderEqSelect() {
+  const sel = $('#eqMeas'), prev = sel.value;
+  sel.innerHTML = S.meas.map((m, i) => `<option value="${i}">${esc(m.name)}</option>`).join('') || '<option value="">لا توجد قياسات</option>';
+  if (prev && S.meas[+prev]) sel.value = prev; else if (S.meas.length) sel.value = String(S.meas.findLastIndex(m => m.avg) >= 0 ? S.meas.findLastIndex(m => m.avg) : S.meas.length - 1);
+  $('#eqXo').value = S.cfg.xo;
+}
+$('#eqRun').onclick = () => {
+  const m = S.meas[+$('#eqMeas').value]; if (!m) return toast('قِس أولاً');
+  S.cfg.xo = +$('#eqXo').value || 80; saveCfg();
+  S.eq = Core.autoEQ(m.db, { fmin: +$('#eqFrom').value, fmax: +$('#eqTo').value, max: +$('#eqMax').value, maxCut: +$('#eqCut').value, maxBoost: +$('#eqBoost').value, target: $('#eqTarget').value });
+  const xo = S.cfg.xo, chOf = f => f < xo * 0.75 ? 'السب: CH5 وCH6' : f > xo * 1.4 ? 'السماعات: CH1 وCH2' : 'الأربع قنوات';
+  const F = S.eq.filters;
+  $('#eqOut').innerHTML = F.length ? `<div class="gain"><span>الانحراف قبل: <bdi>${S.eq.before.toFixed(1)} dB</bdi></span><span>بعد: <bdi>${S.eq.after.toFixed(1)} dB</bdi></span></div>
+    <table class="stack"><thead><tr><th>النقطة</th><th>التردد</th><th>Q</th><th>الكسب</th><th>القناة</th></tr></thead><tbody>${F.map((f, i) => `<tr><td>${i + 1}</td><td><bdi>${f.f} Hz</bdi></td><td><bdi>${f.q.toFixed(2)}</bdi></td><td><bdi>${f.g.toFixed(1)} dB</bdi></td><td>${chOf(f.f)}</td></tr>`).join('')}</tbody></table>
+    <div class="row"><button id="cpDsp">انسخ لجهاز Dayton</button><button id="cpApo" class="ghost">انسخ لبرنامج Equalizer APO</button><button id="dlApo" class="ghost">نزّل ملف APO</button></div>`
+    : '<p class="hint">لا توجد قمم تحتاج تصحيحاً في هذا النطاق. الباص متوازن.</p>';
+  if (F.length) {
+    const dspTxt = F.map((f, i) => `${i + 1}) ${f.f} Hz | Q ${f.q.toFixed(2)} | ${f.g.toFixed(1)} dB | ${chOf(f.f)}`).join('\n');
+    const pre = Math.max(0, ...F.map(f => f.g)), apo = `Preamp: ${(-pre - 0.5).toFixed(1)} dB\n` + F.map((f, i) => `Filter ${i + 1}: ON PK Fc ${f.f} Hz Gain ${f.g.toFixed(1)} dB Q ${f.q.toFixed(2)}`).join('\n');
+    const cp = (t) => navigator.clipboard?.writeText(t).then(() => toast('نُسخ'), () => toast('تعذّر النسخ'));
+    $('#cpDsp').onclick = () => cp(dspTxt); $('#cpApo').onclick = () => cp(apo);
+    $('#dlApo').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([apo], { type: 'text/plain' })); a.download = 'room-eq-apo.txt'; a.click(); };
+  }
+  drawEq();
+};
+$('#eqView').onchange = drawEq;
+
+// ---------- RTA ----------
+async function startRta() {
+  if (!(await micOn())) return; S.rta = true; $('#rtaBtn').textContent = 'أوقف المحلل';
+  const an = S.analyser, buf = new Float32Array(an.frequencyBinCount), fs = S.ctx.sampleRate, df = fs / an.fftSize, cal = calTable();
+  const loop = () => {
+    if (!S.rta) return; an.getFloatFrequencyData(buf);
+    const pw = Float64Array.from(buf, v => Math.pow(10, v / 10)); let db = Core.binsToGrid(pw, df); if (cal) db = Core.applyCal(db, cal); db = Core.smooth(db, 6);
+    drawChart($('#rtaChart'), [{ db, color: '#4cc9f0', w: 2 }], { view: 'full', ref: Core.bandMean(db, 300, 3000) });
+    const sub = Core.bandMean(db, 30, 80), main = Core.bandMean(db, 300, 3000);
+    $('#rtaSub').textContent = sub.toFixed(1); $('#rtaMain').textContent = main.toFixed(1); $('#rtaDiff').textContent = (sub - main).toFixed(1);
+    requestAnimationFrame(loop);
+  };
+  loop();
+}
+function stopRta() { S.rta = false; const b = $('#rtaBtn'); if (b) b.textContent = 'شغّل المحلل'; }
+$('#rtaBtn').onclick = () => S.rta ? stopRta() : startRta();
+
+// ---------- settings ----------
+function renderSettings() {
+  $$('[name=cal]').forEach(r => r.checked = r.value === S.cfg.cal);
+  $('#calInfo').textContent = S.cfg.customCal ? `ملف خاص محمّل: ${S.cfg.customCal.length} نقطة` : 'لا يوجد ملف خاص';
+  $('#win').value = S.cfg.win;
+}
+$$('[name=cal]').forEach(r => r.onchange = () => { S.cfg.cal = r.value; saveCfg(); });
+$('#calFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const pts = Core.parseCal(await f.text());
+  if (pts.length < 5) return toast('لم أجد أرقام معايرة صالحة في الملف');
+  S.cfg.customCal = pts; S.cfg.cal = 'custom'; saveCfg(); renderSettings(); toast('حُمّل ملف المعايرة');
+};
+$('#win').onchange = e => { S.cfg.win = +e.target.value; saveCfg(); };
+$('#exportBtn').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ meas: S.meas, cfg: S.cfg })], { type: 'application/json' })); a.download = 'room-meter-backup.json'; a.click(); };
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (Array.isArray(d.meas)) { S.meas = S.meas.concat(d.meas); saveMeas(); toast('استُوردت ' + d.meas.length + ' قياسات'); } } catch (er) { toast('الملف غير صالح'); }
+};
+
+// ---------- init ----------
+$('#measName').value = 'قياس ' + (S.meas.length + 1);
+renderSettings();
+setRole(S.cfg.role || (/iPhone|iPad|Android/.test(navigator.userAgent) ? 'rec' : 'gen'));
+show('measure');
+}
+
+</script>
+</body>
+</html>
