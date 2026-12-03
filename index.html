@@ -737,6 +737,7 @@ async function startRta() {
   const loop = () => {
     if (!S.rta) return; an.getFloatFrequencyData(buf);
     const pw = Float64Array.from(buf, v => Math.pow(10, v / 10)); let db = Core.binsToGrid(pw, df); if (cal) db = Core.applyCal(db, cal); db = Core.smooth(db, 6);
+    db = db.map((v, g) => v + 10 * Math.log10(Core.GRID[g] / 1000)); // pink noise reads flat
     drawChart($('#rtaChart'), [{ db, color: '#4cc9f0', w: 2 }], { view: 'full', ref: Core.bandMean(db, 300, 3000) });
     const sub = Core.bandMean(db, 30, 80), main = Core.bandMean(db, 300, 3000);
     $('#rtaSub').textContent = sub.toFixed(1); $('#rtaMain').textContent = main.toFixed(1); $('#rtaDiff').textContent = (sub - main).toFixed(1);
